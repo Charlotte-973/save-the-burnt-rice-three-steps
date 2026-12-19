@@ -16,14 +16,34 @@ TEXT = (
 )
 
 
-def main():
+def output_dir():
+    """Where the grader expects entry.txt.
+
+    MAKEFUN_OUTPUT_DIR wins when set (local runs, sandboxed checks);
+    the bare /output mount is the fallback the harness provides.
+    """
+    return os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+
+
+def write_entry(text, directory):
+    """Write text as entry.txt inside directory, world-readable.
+
+    The umask is pinned before creating anything so the file mode
+    does not depend on the caller's shell, and chmod afterwards
+    covers the case where entry.txt already existed with a
+    stricter mode from an earlier run.
+    """
     os.umask(0o022)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(TEXT)
+    os.makedirs(directory, exist_ok=True)
+    path = os.path.join(directory, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
     os.chmod(path, 0o644)
+    return path
+
+
+def main():
+    write_entry(TEXT, output_dir())
 
 
 if __name__ == "__main__":
